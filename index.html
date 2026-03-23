@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #e8e0d4;
+      --calc-bg:    #d6cfc4;
+      --calc-face:  #dfd8cc;
+      --shadow-out: 6px 6px 14px #b5afa5, -4px -4px 10px #fffaf3;
+      --shadow-in:  inset 3px 3px 8px #b5afa5, inset -2px -2px 6px #fffaf3;
+
+      --btn-num:    #e4ddd2;
+      --btn-op:     #c8b99a;
+      --btn-eq:     #3a3530;
+      --btn-clear:  #c0392b;
+      --btn-text:   #2a2520;
+
+      --display-bg: #1e1c18;
+      --display-text: #f0ead8;
+      --accent:     #c8a96e;
+
+      --font-display: 'Bebas Neue', sans-serif;
+      --font-ui:      'DM Sans', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      font-family: var(--font-ui);
+      /* subtle linen texture */
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='%23e8e0d4'/%3E%3Crect x='0' y='0' width='1' height='1' fill='%23ddd6ca' opacity='0.4'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%23ddd6ca' opacity='0.4'/%3E%3C/svg%3E");
+    }
+
+    /* ---- CALCULATOR SHELL ---- */
+    .calc-shell {
+      background: var(--calc-bg);
+      border-radius: 20px;
+      padding: 28px 24px 32px;
+      box-shadow: 10px 10px 28px #b0aaa0, -6px -6px 18px #fffff8;
+      width: 320px;
+      position: relative;
+    }
+
+    /* brand strip */
+    .calc-brand {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      padding: 0 2px;
+    }
+    .brand-name {
+      font-family: var(--font-display);
+      font-size: 0.85rem;
+      letter-spacing: 0.25em;
+      color: #9a9288;
+    }
+    .brand-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 6px rgba(200,169,110,0.5);
+    }
+
+    /* ---- DISPLAY ---- */
+    .calc-display {
+      background: var(--display-bg);
+      border-radius: 10px;
+      padding: 16px 20px 12px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-in);
+      min-height: 100px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+    /* scanline effect */
+    .calc-display::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent,
+        transparent 2px,
+        rgba(255,255,255,0.015) 2px,
+        rgba(255,255,255,0.015) 4px
+      );
+      pointer-events: none;
+    }
+    .display-expression {
+      font-family: var(--font-ui);
+      font-size: 0.75rem;
+      color: #6a6558;
+      min-height: 18px;
+      text-align: right;
+      letter-spacing: 0.04em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .display-main {
+      font-family: var(--font-display);
+      font-size: 3rem;
+      color: var(--display-text);
+      text-align: right;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: font-size 0.15s;
+    }
+    .display-main.shrink { font-size: 2rem; }
+    .display-main.smaller { font-size: 1.5rem; }
+
+    /* ---- BUTTON GRID ---- */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    /* ---- BUTTONS ---- */
+    .btn {
+      height: 62px;
+      border: none;
+      border-radius: 12px;
+      font-family: var(--font-ui);
+      font-size: 1.1rem;
+      font-weight: 500;
+      cursor: pointer;
+      background: var(--btn-num);
+      color: var(--btn-text);
+      box-shadow: 4px 4px 10px #b8b2a8, -2px -2px 7px #fffff5;
+      transition: box-shadow 0.1s, transform 0.1s, background 0.15s;
+      position: relative;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active, .btn.pressed {
+      box-shadow: var(--shadow-in);
+      transform: scale(0.96) translateY(1px);
+    }
+
+    /* number buttons */
+    .btn-num-key { background: var(--btn-num); }
+
+    /* operator buttons */
+    .btn-op-key {
+      background: var(--btn-op);
+      font-size: 1.2rem;
+      font-weight: 400;
+      color: #1e1a16;
+    }
+
+    /* equals */
+    .btn-eq-key {
+      background: var(--btn-eq);
+      color: var(--accent);
+      font-size: 1.4rem;
+    }
+    .btn-eq-key:hover { background: #2a2520; }
+
+    /* clear */
+    .btn-clear-key {
+      background: var(--btn-clear);
+      color: #fff;
+      font-size: 0.85rem;
+      letter-spacing: 0.06em;
+    }
+    .btn-clear-key:hover { background: #d44235; }
+
+    /* backspace */
+    .btn-back-key {
+      background: #b8a894;
+      color: #1e1a16;
+      font-size: 1.1rem;
+    }
+
+    /* percent */
+    .btn-pct-key {
+      background: var(--btn-op);
+      color: #1e1a16;
+    }
+
+    /* zero spans 2 cols */
+    .span2 { grid-column: span 2; }
+
+    /* hover lift */
+    .btn:hover:not(:active) {
+      box-shadow: 5px 5px 12px #b0aaa0, -3px -3px 9px #fffff5;
+      transform: translateY(-1px);
+    }
+
+    /* ---- RIPPLE ---- */
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.25);
+      transform: scale(0);
+      animation: rippleAnim 0.4s linear;
+      pointer-events: none;
+    }
+    @keyframes rippleAnim {
+      to { transform: scale(4); opacity: 0; }
+    }
+
+    /* ---- ERROR SHAKE ---- */
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%      { transform: translateX(-6px); }
+      40%      { transform: translateX(6px); }
+      60%      { transform: translateX(-4px); }
+      80%      { transform: translateX(4px); }
+    }
+    .shake { animation: shake 0.35s ease; }
+
+    /* ---- RESULT FLASH ---- */
+    @keyframes flashResult {
+      0%   { color: var(--accent); }
+      100% { color: var(--display-text); }
+    }
+    .flash { animation: flashResult 0.4s ease; }
+  </style>
+</head>
+<body>
+
+<div class="calc-shell">
+  <div class="calc-brand">
+    <span class="brand-name">CALCX</span>
+    <span class="brand-dot"></span>
+  </div>
+
+  <div class="calc-display" id="display">
+    <div class="display-expression" id="expression"></div>
+    <div class="display-main" id="output">0</div>
+  </div>
+
+  <div class="btn-grid">
+    <!-- Row 1 -->
+    <button class="btn btn-clear-key" data-action="clear">AC</button>
+    <button class="btn btn-back-key"  data-action="back">⌫</button>
+    <button class="btn btn-pct-key"   data-action="percent">%</button>
+    <button class="btn btn-op-key"    data-action="op" data-val="÷">÷</button>
+
+    <!-- Row 2 -->
+    <button class="btn btn-num-key" data-action="num" data-val="7">7</button>
+    <button class="btn btn-num-key" data-action="num" data-val="8">8</button>
+    <button class="btn btn-num-key" data-action="num" data-val="9">9</button>
+    <button class="btn btn-op-key"  data-action="op"  data-val="×">×</button>
+
+    <!-- Row 3 -->
+    <button class="btn btn-num-key" data-action="num" data-val="4">4</button>
+    <button class="btn btn-num-key" data-action="num" data-val="5">5</button>
+    <button class="btn btn-num-key" data-action="num" data-val="6">6</button>
+    <button class="btn btn-op-key"  data-action="op"  data-val="−">−</button>
+
+    <!-- Row 4 -->
+    <button class="btn btn-num-key" data-action="num" data-val="1">1</button>
+    <button class="btn btn-num-key" data-action="num" data-val="2">2</button>
+    <button class="btn btn-num-key" data-action="num" data-val="3">3</button>
+    <button class="btn btn-op-key"  data-action="op"  data-val="+">+</button>
+
+    <!-- Row 5 -->
+    <button class="btn btn-num-key span2" data-action="num" data-val="0">0</button>
+    <button class="btn btn-num-key"       data-action="decimal">.</button>
+    <button class="btn btn-eq-key"        data-action="equals">=</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ---- STATE ----
+let currentVal  = '0';
+let prevVal     = '';
+let operator    = null;
+let waitingNext = false;
+let expression  = '';
+
+const output     = document.getElementById('output');
+const exprEl     = document.getElementById('expression');
+const displayEl  = document.getElementById('display');
+
+// ---- DISPLAY UPDATE ----
+function updateDisplay(val) {
+  output.textContent = val;
+  // Shrink font for long numbers
+  const len = val.toString().length;
+  output.classList.toggle('shrink',  len > 10);
+  output.classList.toggle('smaller', len > 14);
+}
+
+function updateExpression(str) {
+  exprEl.textContent = str;
+}
+
+// ---- CORE LOGIC ----
+function calculate(a, op, b) {
+  a = parseFloat(a);
+  b = parseFloat(b);
+  switch (op) {
+    case '+': return a + b;
+    case '−': return a - b;
+    case '×': return a * b;
+    case '÷':
+      if (b === 0) return 'Error';
+      return a / b;
+    default: return b;
+  }
+}
+
+function formatResult(num) {
+  if (num === 'Error') return 'Error';
+  // Avoid floating point noise
+  let result = parseFloat(num.toPrecision(12));
+  // Format large/small with exponential if needed
+  if (Math.abs(result) > 1e15 || (Math.abs(result) < 1e-7 && result !== 0)) {
+    return result.toExponential(4);
+  }
+  return result.toString();
+}
+
+// ---- ACTIONS ----
+function pressNumber(val) {
+  if (waitingNext) {
+    currentVal  = val;
+    waitingNext = false;
+  } else {
+    currentVal = currentVal === '0' ? val : currentVal + val;
+  }
+  if (currentVal.length > 16) currentVal = currentVal.slice(0, 16);
+  updateDisplay(currentVal);
+}
+
+function pressOperator(op) {
+  if (operator && !waitingNext) {
+    // Chain calculation
+    const result = calculate(prevVal, operator, currentVal);
+    if (result === 'Error') { showError(); return; }
+    const formatted = formatResult(result);
+    expression  = formatted + ' ' + op;
+    prevVal     = formatted;
+    currentVal  = formatted;
+    updateDisplay(formatted);
+  } else {
+    prevVal    = currentVal;
+    expression = currentVal + ' ' + op;
+  }
+  operator    = op;
+  waitingNext = true;
+  updateExpression(expression);
+}
+
+function pressEquals() {
+  if (!operator) return;
+  const result = calculate(prevVal, operator, currentVal);
+  if (result === 'Error') { showError(); return; }
+  const formatted = formatResult(result);
+  updateExpression(prevVal + ' ' + operator + ' ' + currentVal + ' =');
+  currentVal  = formatted;
+  operator    = null;
+  prevVal     = '';
+  waitingNext = true;
+  updateDisplay(formatted);
+  flashDisplay();
+}
+
+function pressDecimal() {
+  if (waitingNext) { currentVal = '0'; waitingNext = false; }
+  if (!currentVal.includes('.')) {
+    currentVal += '.';
+    updateDisplay(currentVal);
+  }
+}
+
+function pressPercent() {
+  const val = parseFloat(currentVal);
+  if (isNaN(val)) return;
+  currentVal = formatResult(val / 100);
+  updateDisplay(currentVal);
+}
+
+function pressBack() {
+  if (waitingNext || currentVal === 'Error') { currentVal = '0'; updateDisplay(currentVal); return; }
+  currentVal = currentVal.length > 1 ? currentVal.slice(0, -1) : '0';
+  updateDisplay(currentVal);
+}
+
+function pressClear() {
+  currentVal  = '0';
+  prevVal     = '';
+  operator    = null;
+  waitingNext = false;
+  expression  = '';
+  updateDisplay('0');
+  updateExpression('');
+}
+
+function showError() {
+  currentVal = 'Error';
+  operator   = null;
+  prevVal    = '';
+  waitingNext = true;
+  updateDisplay('Error');
+  displayEl.classList.add('shake');
+  setTimeout(() => displayEl.classList.remove('shake'), 400);
+}
+
+function flashDisplay() {
+  output.classList.remove('flash');
+  void output.offsetWidth; // reflow
+  output.classList.add('flash');
+  setTimeout(() => output.classList.remove('flash'), 400);
+}
+
+// ---- BUTTON CLICKS ----
+document.querySelectorAll('.btn').forEach(btn => {
+  btn.addEventListener('click', e => {
+    const action = btn.dataset.action;
+    const val    = btn.dataset.val;
+
+    // Ripple
+    const ripple = document.createElement('span');
+    ripple.className = 'ripple';
+    const size = Math.max(btn.offsetWidth, btn.offsetHeight);
+    const rect = btn.getBoundingClientRect();
+    ripple.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px`;
+    btn.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 500);
+
+    // Press visual
+    btn.classList.add('pressed');
+    setTimeout(() => btn.classList.remove('pressed'), 120);
+
+    switch (action) {
+      case 'num':     pressNumber(val);    break;
+      case 'op':      pressOperator(val);  break;
+      case 'equals':  pressEquals();       break;
+      case 'decimal': pressDecimal();      break;
+      case 'percent': pressPercent();      break;
+      case 'back':    pressBack();         break;
+      case 'clear':   pressClear();        break;
+    }
+  });
+});
+
+// ---- KEYBOARD SUPPORT ----
+document.addEventListener('keydown', e => {
+  if (e.key >= '0' && e.key <= '9') pressNumber(e.key);
+  else if (e.key === '+') pressOperator('+');
+  else if (e.key === '-') pressOperator('−');
+  else if (e.key === '*') pressOperator('×');
+  else if (e.key === '/') { e.preventDefault(); pressOperator('÷'); }
+  else if (e.key === '%') pressPercent();
+  else if (e.key === '.') pressDecimal();
+  else if (e.key === 'Enter' || e.key === '=') pressEquals();
+  else if (e.key === 'Backspace') pressBack();
+  else if (e.key === 'Escape') pressClear();
+
+  // Highlight matching button
+  const keyMap = {
+    '0':'0','1':'1','2':'2','3':'3','4':'4',
+    '5':'5','6':'6','7':'7','8':'8','9':'9',
+    '+':'+', '-':'−', '*':'×', '/':'÷',
+    'Enter':'=','=':'=','.':'.',
+    '%':'%','Escape':'AC','Backspace':'⌫'
+  };
+  const label = keyMap[e.key];
+  if (label) {
+    document.querySelectorAll('.btn').forEach(b => {
+      if (b.textContent.trim() === label) {
+        b.classList.add('pressed');
+        setTimeout(() => b.classList.remove('pressed'), 120);
+      }
+    });
+  }
+});
+</script>
+</body>
+</html>
